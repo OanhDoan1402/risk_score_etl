@@ -1,0 +1,6 @@
+infra/airflow/logs/
+infra/airflow/__pycache__/
+*.pyc
+*.pyo
+*.db
+.env
