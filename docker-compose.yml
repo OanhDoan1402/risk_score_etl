@@ -1,0 +1,79 @@
+services:
+  postgres:
+    image: postgres:14
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-db-volume:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow"]
+      interval: 60s
+      timeout: 30s
+      retries: 5
+      start_period: 120s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+  
+
+  scheduler:
+    build: ./infra/airflow
+    environment:
+      - PATH=/home/airflow/.local/bin:/usr/local/bin:/usr/bin:/bin
+      - AIRFLOW__CORE__EXECUTOR=LocalExecutor
+      - AIRFLOW__CORE__SQL_ALCHEMY_CONN=postgresql+psycopg2://airflow:airflow@postgres/airflow
+      - AIRFLOW__CORE__FERNET_KEY=3xoEXR3hFeu8IpsYAPYXv7C_McxuqpYiOLKjHSAugiQ=
+      - AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION=True
+      - AIRFLOW__CORE__LOAD_EXAMPLES=False
+      - AIRFLOW_UID=50000
+      - AIRFLOW__CORE__DAG_FILE_PROCESSOR_TIMEOUT=600
+      - AIRFLOW__CORE__DAG_FILE_PROCESSOR_REFRESH_INTERVAL=30
+    command: ["airflow", "scheduler"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./pipelines/risk_score/dag:/opt/airflow/dags
+      - ./infra/airflow/logs:/opt/airflow/logs
+      - ./infra/airflow/plugins:/opt/airflow/plugins
+    restart: unless-stopped
+
+  webserver:
+    build: ./infra/airflow
+    environment:
+      - PATH=/home/airflow/.local/bin:/usr/local/bin:/usr/bin:/bin
+      - AIRFLOW__CORE__EXECUTOR=LocalExecutor
+      - AIRFLOW__CORE__SQL_ALCHEMY_CONN=postgresql+psycopg2://airflow:airflow@postgres/airflow
+      - AIRFLOW__CORE__FERNET_KEY=3xoEXR3hFeu8IpsYAPYXv7C_McxuqpYiOLKjHSAugiQ=
+      - AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION=True
+      - AIRFLOW__CORE__LOAD_EXAMPLES=False
+      - AIRFLOW_UID=50000
+      - AIRFLOW__WEBSERVER__SECRET_KEY=899548401408d0906f269b4da45842044e463dc9e8ee21965e0f133a6adda667
+    command: ["airflow", "webserver"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      scheduler:
+        condition: service_started
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./pipelines/risk_score/dag:/opt/airflow/dags
+      - ./infra/airflow/logs:/opt/airflow/logs
+      - ./infra/airflow/plugins:/opt/airflow/plugins
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+
+volumes:
+  postgres-db-volume:

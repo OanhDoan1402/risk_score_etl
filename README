@@ -1,0 +1,65 @@
+# Risk Score ETL
+
+## Mục đích dự án
+
+Dự án này xây dựng pipeline ETL để tính toán và cập nhật risk score cho khách hàng, sử dụng Apache Airflow để orchestration và quản lý workflow.
+
+## Cấu trúc thư mục
+
+```
+risk_score_etl/
+├── .env                      # Biến môi trường
+├── docker-compose.yml        # Khởi tạo các service (Airflow, DB, ...)
+├── infra/                    # Hạ tầng, Dockerfile, requirements, plugins
+│   └── airflow/
+├── pipelines/                # Chứa pipeline ETL
+│   └── risk_score/
+│       ├── config/           # Cấu hình pipeline
+│       └── dag/              # Các DAG của Airflow
+│           ├── risk_score_launcher.py
+│           └── risk_score_monthly.py
+└── .idea/                    # Cấu hình IDE (có thể bỏ qua)
+```
+
+## Yêu cầu hệ thống
+
+- Docker & Docker Compose
+- Python >= 3.8 (nếu chạy local)
+- Apache Airflow (chạy qua Docker)
+
+## Hướng dẫn cài đặt & chạy
+
+### 1. Clone repository
+
+```bash
+git clone <repo-url>
+cd risk_score_etl
+```
+
+### 2. Thiết lập biến môi trường
+
+Tạo file `.env` (nếu chưa có), tham khảo mẫu trong dự án.
+
+### 3. Khởi động hệ thống bằng Docker Compose
+
+```bash
+docker-compose up -d
+```
+
+### 4. Truy cập Airflow UI
+
+- Địa chỉ mặc định: [http://localhost:8080](http://localhost:8080)
+- Tài khoản mặc định: `airflow` / `airflow` (có thể thay đổi trong file cấu hình)
+
+### 5. Quản lý pipeline
+
+- Các DAG được định nghĩa trong `pipelines/risk_score/dag/`
+- Để thêm/sửa pipeline, chỉnh sửa các file DAG tương ứng.
+
+## Liên hệ & đóng góp
+
+- Vui lòng tạo issue hoặc pull request nếu bạn muốn đóng góp hoặc báo lỗi.
+
+---
+
+**Lưu ý:** File README này sẽ được cập nhật liên tục trong quá trình phát triển
